@@ -112,7 +112,7 @@ If you host the calls on a [Google Workspace plan with recording](https://suppor
 
 ## Adding it to an Electron app
 
-The template has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.
+[The template](https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample) has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.
 
 Starting the recording, with the call that the SDK found and the token from the backend:
 

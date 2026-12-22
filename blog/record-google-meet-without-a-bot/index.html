@@ -504,7 +504,7 @@
 </details>
 <details class="section">
 <summary><h2 id="adding-it-to-an-electron-app">Adding it to an Electron app</h2></summary>
-<p>The template has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.</p>
+<p><a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample">The template</a> has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.</p>
 <p>Starting the recording, with the call that the SDK found and the token from the backend:</p>
 <div class="codehilite"><div class="file">src/main.js</div><pre><code><span class="hljs-keyword">await</span> <span class="hljs-title class_">RecallAiSdk</span>.<span class="hljs-title function_">startRecording</span>({ windowId, <span class="hljs-attr">uploadToken</span>: upload.<span class="hljs-property">uploadToken</span> });</code></pre></div>
 <p>The SDK then sends a <code>recording-started</code> event. Check its <code>rawMedia</code> value: if it&#39;s <code>false</code>, you are recording with Legacy capture.</p>
