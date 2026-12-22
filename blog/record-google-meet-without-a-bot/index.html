@@ -119,6 +119,9 @@
 .section summary::-webkit-details-marker { display: none; }
 .section summary::before { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }
 .section[open] > summary::before { transform: rotate(45deg); }
+/* Subsections have a dot: hollow when closed, filled when open */
+.section .section > summary::before { border-width: 2px; border-radius: 50%; transform: none; }
+.section .section[open] > summary::before { background: currentColor; transform: none; }
 .page-body .section summary :is(h2, h3) { margin: 0; }
 @media (max-width: 768px) {
     .section .section { margin-left: 0.5rem; }
