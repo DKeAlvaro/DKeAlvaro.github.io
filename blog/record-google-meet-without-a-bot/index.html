@@ -111,7 +111,17 @@
 .page-body th, .page-body td { padding: 0.6rem 1.5rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color); }
 .page-body img.dark, .dark-theme .page-body img.light { display: none; }
 .dark-theme .page-body img.dark { display: block; }
+/* Sections that open when pressed */
+.section { border-bottom: 1px solid var(--border-color); }
+.section .section { margin-left: 1rem; }
+.section .section:last-child { border-bottom: 0; }
+.section summary { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 0; cursor: pointer; list-style: none; }
+.section summary::-webkit-details-marker { display: none; }
+.section summary::before { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }
+.section[open] > summary::before { transform: rotate(45deg); }
+.page-body .section summary :is(h2, h3) { margin: 0; }
 @media (max-width: 768px) {
+    .section .section { margin-left: 0.5rem; }
     .page-title { font-size: 1.6rem; margin-bottom: 0; }
     .page-body h2 { font-size: 1.35rem; }
     .page-body h3 { font-size: 1.15rem; }
@@ -385,12 +395,17 @@
                     <p class="page-description"></p>
                 </header>
                 <div class="page-body">
-<h2 id="what-were-building">What we&#39;re building</h2>
+<details class="section" open>
+<summary><h2 id="what-were-building">What we&#39;re building</h2></summary>
+<blockquote>
+<p><strong>The goal:</strong> every feature request from our customer calls becomes a Linear issue, with a clip of the customer asking for it.</p>
+</blockquote>
 <video src="demo.mp4" poster="demo-poster.webp" width="100%" controls playsinline>
-</video><p>We want every feature request from our customer calls to become a Linear issue, with a clip of the customer asking for it.</p>
-<p>To cut that clip, we need to keep the recording. A note taker doesn&#39;t have to: Granola, for example, <a href="https://docs.granola.ai/help-center/taking-notes/transcription">works from the transcript and doesn&#39;t save the audio</a>. That&#39;s why we&#39;re building our own.</p>
+</video><p>To cut that clip, we need to keep the recording. A note taker doesn&#39;t have to: Granola, for example, <a href="https://docs.granola.ai/help-center/taking-notes/transcription">works from the transcript and doesn&#39;t save the audio</a>. That&#39;s why we&#39;re building our own.</p>
 <p>We also don&#39;t want a bot that has to be let into the call, so the recorder has to run on our computer. We&#39;ll build it in JavaScript, with Electron. You can write the recording part yourself or use an SDK.</p>
-<h2 id="what-we-need-from-the-call">What we need from the call</h2>
+</details>
+<details class="section">
+<summary><h2 id="what-we-need-from-the-call">What we need from the call</h2></summary>
 <p>What you have to build depends on your use case. For ours, we need:</p>
 <ul>
 <li><strong>The recording, with audio and video</strong>, to cut the clip. The customer may be showing something on the screen.</li>
@@ -398,21 +413,31 @@
 <li><strong>Nothing live.</strong> We create the issues after the call.</li>
 </ul>
 <p>We&#39;ll do it for Google Meet on Windows.</p>
-<h2 id="what-it-takes-to-build-it">What it takes to build it</h2>
-<h3 id="capture-the-audio-and-video">Capture the audio and video</h3>
+</details>
+<details class="section">
+<summary><h2 id="what-it-takes-to-build-it">What it takes to build it</h2></summary>
+<details class="section">
+<summary><h3 id="capture-the-audio-and-video">Capture the audio and video</h3></summary>
 <p>Windows can record everything the computer plays (<a href="https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording">loopback recording</a>). Electron has it as <a href="https://www.electronjs.org/docs/latest/api/session#sessetdisplaymediarequesthandlerhandler-opts"><code>audio: &#39;loopback&#39;</code></a>. Everything comes in one mix, even notifications.</p>
 <p>The mix doesn&#39;t include our own voice, so we also record the microphone and keep both in sync. With speakers, the microphone also picks up the other people, so we have to remove the echo.</p>
 <p>For the video, we can <a href="https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture">record the browser window</a>, but if we switch tabs, it records the other tab.</p>
-<p>It sounds easier than it is. When Maggie Veltri, from Recall.ai, <a href="https://www.recall.ai/blog/how-i-built-a-botless-meeting-recorder-from-scratch">built a recorder from scratch</a> on a Mac, the first version, with Electron, recorded the microphone and the sounds of the computer, but not the other people in the call.</p>
-<h3 id="know-who-said-what">Know who said what</h3>
+</details>
+<details class="section">
+<summary><h3 id="know-who-said-what">Know who said what</h3></summary>
 <p>With two people in the call, this is easy: the microphone has our voice and the computer&#39;s audio has theirs. With more people, the other voices are mixed.</p>
 <p>Working out who said each sentence is called diarization. Some models do it from the mixed audio, but they make mistakes and return labels like &quot;Speaker 1&quot; instead of names. A separate audio stream for each participant is more reliable, but hard to get from Meet.</p>
 <p>So we have to get the names from Meet&#39;s page, for example its live captions.</p>
-<h3 id="upload-store-and-transcribe">Upload, store and transcribe</h3>
+</details>
+<details class="section">
+<summary><h3 id="upload-store-and-transcribe">Upload, store and transcribe</h3></summary>
 <p>The upload has to survive a bad connection, and the recording has to stay private. To cut the clip, the transcription service has to return the time of each word.</p>
-<h3 id="keep-it-working-when-meet-changes">Keep it working when Meet changes</h3>
+</details>
+<details class="section">
+<summary><h3 id="keep-it-working-when-meet-changes">Keep it working when Meet changes</h3></summary>
 <p>To get the names, our code has to read them from Meet&#39;s page, and Google can change that page at any time. It happened to <a href="https://github.com/teja119/google-meet-transcriber">this open source extension</a>: it found Meet&#39;s captions by their CSS class names, Google changed them, and it stopped working until someone fixed it.</p>
-<h3 id="if-you-need-something-else">If you need something else</h3>
+</details>
+<details class="section">
+<summary><h3 id="if-you-need-something-else">If you need something else</h3></summary>
 <div class="table"><table>
 <thead>
 <tr>
@@ -433,10 +458,14 @@
 <td>The call can be in a desktop app, so there is no web page to read the names from</td>
 </tr>
 </tbody></table></div>
-<h2 id="using-an-sdk-for-the-capture">Using an SDK for the capture</h2>
+</details>
+</details>
+<details class="section">
+<summary><h2 id="using-an-sdk-for-the-capture">Using an SDK for the capture</h2></summary>
 <p>We don&#39;t want to maintain the part that gets the names, so we use Recall.ai&#39;s <a href="https://docs.recall.ai/docs/desktop-sdk">Desktop Recording SDK</a>. It captures the call, uploads it and gives us a transcript with names.</p>
 <p>When Meet changes, we still have to wait for a new version of the SDK and update it, but we don&#39;t have to find out what broke. For example, <a href="https://docs.recall.ai/docs/dsdk-changelog">one update</a> fixed a bug that mixed up the other person with you while presenting.</p>
-<h3 id="how-the-sdk-works">How the SDK works</h3>
+<details class="section">
+<summary><h3 id="how-the-sdk-works">How the SDK works</h3></summary>
 <p>From opening the call to getting the transcript, this is what happens:</p>
 <ol>
 <li>The SDK tells our app when there is a call open.</li>
@@ -448,7 +477,9 @@
 <p align="center">
 <img class="light" src="how-the-sdk-works-light.webp" width="860" alt="The same Google Meet call with Maya, Luis and you, recorded in two ways. Building it yourself, Maya and Luis arrive in one audio mix, your microphone is recorded apart, and the names are read from Meet's page. Your code syncs the audio, removes the echo, stores the video, transcribes and guesses which name goes with each voice. With the SDK and Raw Media, the Desktop SDK records one audio stream per person with their name, and Recall.ai stores the video and transcribes each stream. You only build the backend, which gives the SDK an upload token and receives webhooks."><img class="dark" src="how-the-sdk-works-dark.webp" width="860" alt="The same Google Meet call with Maya, Luis and you, recorded in two ways. Building it yourself, Maya and Luis arrive in one audio mix, your microphone is recorded apart, and the names are read from Meet's page. Your code syncs the audio, removes the echo, stores the video, transcribes and guesses which name goes with each voice. With the SDK and Raw Media, the Desktop SDK records one audio stream per person with their name, and Recall.ai stores the video and transcribes each stream. You only build the backend, which gives the SDK an upload token and receives webhooks.">
 </p><p>So we still need a backend, and the user has to give the SDK permission to use the browser, once, before the first call.</p>
-<h3 id="raw-media-vs-legacy-capture">Raw Media vs Legacy capture</h3>
+</details>
+<details class="section">
+<summary><h3 id="raw-media-vs-legacy-capture">Raw Media vs Legacy capture</h3></summary>
 <p>The SDK can record a call in two ways:</p>
 <ul>
 <li><strong><a href="https://docs.recall.ai/docs/desktop-recording-sdk-raw-media">Raw Media</a></strong> takes the call&#39;s own audio and video, with a separate stream for each person. It&#39;s the one in the diagram above.</li>
@@ -456,10 +487,12 @@
 </ul>
 <p>The SDK uses Legacy capture when it <a href="https://docs.recall.ai/docs/specialized-configurations">can&#39;t use Raw Media</a>. Neither one adds a bot to the call, but in our tests with Raw Media, Meet listed us twice. The second entry is a companion, and other people can <a href="https://support.google.com/meet/answer/11295507">see it</a>, but the host doesn&#39;t have to let it in.</p>
 <p align="center">
-<img class="light" src="raw-media-vs-legacy-light.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Audio: one stream per participant plus the mix, or one mixed stream. Video: an MP4 plus live frames of each participant, or an MP4 of the meeting window. Speaker names: each stream is transcribed with its own name, or names are matched using Meet's active speaker events. People talking at once: each word keeps its speaker, or words can go to the wrong person. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts."><img class="dark" src="raw-media-vs-legacy-dark.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Audio: one stream per participant plus the mix, or one mixed stream. Video: an MP4 plus live frames of each participant, or an MP4 of the meeting window. Speaker names: each stream is transcribed with its own name, or names are matched using Meet's active speaker events. People talking at once: each word keeps its speaker, or words can go to the wrong person. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts.">
+<img class="light" src="raw-media-vs-legacy-light.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Speaker names: one audio stream per person, each with its own name, or names matched from mixed audio, which can fail if people overlap. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts."><img class="dark" src="raw-media-vs-legacy-dark.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Speaker names: one audio stream per person, each with its own name, or names matched from mixed audio, which can fail if people overlap. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts.">
 </p><p>We use Raw Media because the right name matters more to us than an extra entry in the list. If you can&#39;t have that entry, try Legacy capture, with <a href="https://docs.recall.ai/docs/specialized-configurations"><code>disableRawMedia: true</code></a>.</p>
 <p>Even with Raw Media, two people sharing a laptop <a href="https://docs.recall.ai/docs/diarization">get the same name</a>.</p>
-<h3 id="when-its-better-to-build-it-yourself">When it&#39;s better to build it yourself</h3>
+</details>
+<details class="section">
+<summary><h3 id="when-its-better-to-build-it-yourself">When it&#39;s better to build it yourself</h3></summary>
 <ul>
 <li><strong>You don&#39;t need names or video.</strong> Recording the system audio and the mic is enough.</li>
 <li><strong>The recording can&#39;t leave your computers.</strong> The SDK <a href="https://docs.recall.ai/docs/desktop-sdk">uploads it to Recall.ai</a>.</li>
@@ -467,7 +500,10 @@
 <li><strong>You record a lot of hours.</strong> Recall.ai costs <a href="https://www.recall.ai/pricing">$0.50 per hour, plus $0.15 for the transcript</a>, so your own recorder can be cheaper.</li>
 </ul>
 <p>If you host the calls on a <a href="https://support.google.com/meet/answer/9308681">Google Workspace plan with recording</a>, <a href="https://developers.google.com/workspace/meet/api/guides/artifacts">Meet&#39;s API</a> may already give you the video and transcript.</p>
-<h2 id="adding-it-to-an-electron-app">Adding it to an Electron app</h2>
+</details>
+</details>
+<details class="section">
+<summary><h2 id="adding-it-to-an-electron-app">Adding it to an Electron app</h2></summary>
 <p>The template has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.</p>
 <p>Starting the recording, with the call that the SDK found and the token from the backend:</p>
 <div class="codehilite"><div class="file">src/main.js</div><pre><code><span class="hljs-keyword">await</span> <span class="hljs-title class_">RecallAiSdk</span>.<span class="hljs-title function_">startRecording</span>({ windowId, <span class="hljs-attr">uploadToken</span>: upload.<span class="hljs-property">uploadToken</span> });</code></pre></div>
@@ -478,10 +514,13 @@
   <span class="hljs-attr">diarization</span>: { <span class="hljs-attr">use_separate_streams_when_available</span>: <span class="hljs-literal">true</span> },
 });</code></pre></div>
 <p>In the template, the backend runs inside the app, to try it without a server. Don&#39;t ship it like that, or every user will have your API key.</p>
-<h2 id="from-the-transcript-to-linear">From the transcript to Linear</h2>
+</details>
+<details class="section">
+<summary><h2 id="from-the-transcript-to-linear">From the transcript to Linear</h2></summary>
 <p>With the names right, the rest is short. A model (we use Gemini) picks the sentences where a customer asks for something. Our code copies the quote and its time from the transcript, so the model can&#39;t invent them, and <a href="https://ffmpeg.org/">ffmpeg</a> cuts that moment from the video.</p>
 <p>Nothing goes to Linear until you click &quot;Create issue&quot;, because the model can be wrong.</p>
 <p>We&#39;ve only tested it on Windows with Chrome, in short calls.</p>
+</details>
 
                 </div>
             </article>
