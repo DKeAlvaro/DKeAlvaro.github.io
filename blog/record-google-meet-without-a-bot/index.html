@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7BJS149EFL"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-7BJS149EFL');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="How to record Google Meet from your own computer, with video and a transcript that knows who said what, and turn customer calls into Linear issues.">
+    <meta name="date" content="Dec 22, 2026">
+    <title>How to record Google Meet without a bot: video, per-participant audio and diarized transcripts</title>
+    <link rel="icon" href="../../assets/svg/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <style>
+/* From the other posts of the blog */
+.page-title {
+    margin-top: 0;
+    font-size: 2.5rem;
+    margin-bottom: -1.0rem;
+}
+.page-description {
+    color: #666;
+    margin-bottom: 1.5rem;
+}
+.page-body {
+    line-height: 1.6;
+    margin-top: 2rem;
+}
+.page-body ul {
+    list-style-type: disc;
+    padding-left: 2rem;
+    margin-bottom: 1.5rem;
+}
+.page-body ol {
+    list-style-type: decimal;
+    padding-left: 2rem;
+    margin-bottom: 1.5rem;
+}
+.page-body li {
+    margin-bottom: 0.5rem;
+}
+.page-body li p {
+    margin-bottom: 0;
+}
+.image {
+    margin: 1.5rem 0;
+    text-align: center;
+}
+.image img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Code blocks */
+.codehilite {
+    max-width: 100%;
+    max-height: 500px;
+    overflow: auto;
+    border: 1px solid var(--border-color, #ddd);
+    border-radius: 8px;
+    padding: 0;
+    margin: 1.5rem 0;
+}
+.codehilite pre {
+    margin: 0;
+    padding: 1rem;
+}
+
+/* Blockquotes as admonition boxes */
+.page-body blockquote {
+    border-left: 4px solid var(--accent-color, #007bff);
+    padding: 1rem 1.5rem;
+    margin: 2rem 0;
+    background: rgba(0, 123, 255, 0.05);
+    border-radius: 0 8px 8px 0;
+    font-style: normal;
+}
+.page-body blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+/* Images */
+.page-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    display: block;
+    margin: 1.5rem auto;
+}
+
+/* Only for this post */
+.page-body h1, .page-body h2, .page-body h3 { overflow-wrap: break-word; }
+.page-body a code { color: inherit; }
+.page-body code { font-family: 'Fira Mono', Consolas, Menlo, monospace; font-size: 0.88em; background: var(--code-bg); padding: 0.15em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+.codehilite { background: var(--code-bg); }
+.codehilite .file { position: sticky; left: 0; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border-color); font-family: Consolas, Menlo, monospace; font-size: 0.85rem; opacity: 0.7; }
+.codehilite code { background: none; padding: 0; overflow-wrap: normal; }
+.page-body video { display: block; width: 100%; max-width: 900px; margin: 1.5rem auto; border-radius: 12px; }
+.table { overflow-x: auto; margin: 1.5rem 0; }
+.page-body table { border-collapse: collapse; }
+.page-body th, .page-body td { padding: 0.6rem 1.5rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color); }
+.page-body img.dark, .dark-theme .page-body img.light { display: none; }
+.dark-theme .page-body img.dark { display: block; }
+
+
+/*!
+  Theme: GitHub
+  Description: Light theme as seen on github.com
+  Author: github.com
+  Maintainer: @Hirse
+  Updated: 2021-05-15
+
+  Outdated base version: https://github.com/primer/github-syntax-light
+  Current colors taken from GitHub's CSS
+*/
+
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  /* prettylights-syntax-keyword */
+  color: #d73a49
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  /* prettylights-syntax-entity */
+  color: #6f42c1
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  /* prettylights-syntax-constant */
+  color: #005cc5
+}
+.hljs-regexp,
+.hljs-string,
+.hljs-meta .hljs-string {
+  /* prettylights-syntax-string */
+  color: #032f62
+}
+.hljs-built_in,
+.hljs-symbol {
+  /* prettylights-syntax-variable */
+  color: #e36209
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  /* prettylights-syntax-comment */
+  color: #6a737d
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  /* prettylights-syntax-entity-tag */
+  color: #22863a
+}
+.hljs-subst {
+  /* prettylights-syntax-storage-modifier-import */
+  color: #24292e
+}
+.hljs-section {
+  /* prettylights-syntax-markup-heading */
+  color: #005cc5;
+  font-weight: bold
+}
+.hljs-bullet {
+  /* prettylights-syntax-markup-list */
+  color: #735c0f
+}
+.hljs-emphasis {
+  /* prettylights-syntax-markup-italic */
+  color: #24292e;
+  font-style: italic
+}
+.hljs-strong {
+  /* prettylights-syntax-markup-bold */
+  color: #24292e;
+  font-weight: bold
+}
+.hljs-addition {
+  /* prettylights-syntax-markup-inserted */
+  color: #22863a;
+  background-color: #f0fff4
+}
+.hljs-deletion {
+  /* prettylights-syntax-markup-deleted */
+  color: #b31d28;
+  background-color: #ffeef0
+}
+.hljs-char.escape_,
+.hljs-link,
+.hljs-params,
+.hljs-property,
+.hljs-punctuation,
+.hljs-tag {
+  /* purposely ignored */
+  
+}
+.dark-theme {
+
+
+/*!
+  Theme: GitHub Dark
+  Description: Dark theme as seen on github.com
+  Author: github.com
+  Maintainer: @Hirse
+  Updated: 2021-05-15
+
+  Outdated base version: https://github.com/primer/github-syntax-dark
+  Current colors taken from GitHub's CSS
+*/
+
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  /* prettylights-syntax-keyword */
+  color: #ff7b72
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  /* prettylights-syntax-entity */
+  color: #d2a8ff
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  /* prettylights-syntax-constant */
+  color: #79c0ff
+}
+.hljs-regexp,
+.hljs-string,
+.hljs-meta .hljs-string {
+  /* prettylights-syntax-string */
+  color: #a5d6ff
+}
+.hljs-built_in,
+.hljs-symbol {
+  /* prettylights-syntax-variable */
+  color: #ffa657
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  /* prettylights-syntax-comment */
+  color: #8b949e
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  /* prettylights-syntax-entity-tag */
+  color: #7ee787
+}
+.hljs-subst {
+  /* prettylights-syntax-storage-modifier-import */
+  color: #c9d1d9
+}
+.hljs-section {
+  /* prettylights-syntax-markup-heading */
+  color: #1f6feb;
+  font-weight: bold
+}
+.hljs-bullet {
+  /* prettylights-syntax-markup-list */
+  color: #f2cc60
+}
+.hljs-emphasis {
+  /* prettylights-syntax-markup-italic */
+  color: #c9d1d9;
+  font-style: italic
+}
+.hljs-strong {
+  /* prettylights-syntax-markup-bold */
+  color: #c9d1d9;
+  font-weight: bold
+}
+.hljs-addition {
+  /* prettylights-syntax-markup-inserted */
+  color: #aff5b4;
+  background-color: #033a16
+}
+.hljs-deletion {
+  /* prettylights-syntax-markup-deleted */
+  color: #ffdcd7;
+  background-color: #67060c
+}
+.hljs-char.escape_,
+.hljs-link,
+.hljs-params,
+.hljs-property,
+.hljs-punctuation,
+.hljs-tag {
+  /* purposely ignored */
+  
+}
+}
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav class="nav-container">
+            <div class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="../../index.html">About</a></li>
+                <li><a href="../../projects.html">Built by me</a></li>
+                <li><a href="../../artifacts.html">Artifacts</a></li>
+                <li><a href="../../blogs.html">Blog</a></li>
+                <li><a href="../../assets/Alvaro_Menendez_CV_Oct_2026.pdf" target="_blank">CV</a></li>
+            </ul>
+            <div class="nav-right">
+                <div class="social-links">
+                    <a href="https://github.com/DKeAlvaro" target="_blank" aria-label="GitHub">
+                        <img src="../../assets/svg/github.svg" alt="GitHub" class="social-icon">
+                    </a>
+                    <a href="https://www.linkedin.com/in/alvaromenendezros" target="_blank" aria-label="LinkedIn">
+                        <img src="../../assets/svg/linkedin.svg" alt="LinkedIn" class="social-icon">
+                    </a>
+                    <a href="mailto:alvaro.mrgr@gmail.com" aria-label="Email">
+                        <img src="../../assets/svg/gmail.svg" alt="Email" class="social-icon">
+                    </a>
+                </div>
+                <div class="theme-toggle" id="themeToggle" aria-label="Toggle theme" role="button" tabindex="0">
+                    <img src="../../assets/svg/sun.svg" alt="Toggle theme" class="theme-icon">
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="menu-overlay"></div>
+
+    <div class="page-container">
+        <div class="content">
+            <article class="page sans">
+                <header>
+                    <h1 class="page-title">How to record Google Meet without a bot: video, per-participant audio and diarized transcripts</h1>
+                    <p class="page-description"></p>
+                </header>
+                <div class="page-body">
+<h2 id="what-were-building">What we&#39;re building</h2>
+<video src="demo.mp4" poster="demo-poster.webp" width="100%" controls playsinline>
+</video><p>We want every feature request from our customer calls to become a Linear issue, with a clip of the customer asking for it.</p>
+<p>To cut that clip, we need to keep the recording. A note taker doesn&#39;t have to: Granola, for example, <a href="https://docs.granola.ai/help-center/taking-notes/transcription">works from the transcript and doesn&#39;t save the audio</a>. That&#39;s why we&#39;re building our own.</p>
+<p>We also don&#39;t want a bot that has to be let into the call, so the recorder has to run on our computer. We&#39;ll build it in JavaScript, with Electron. You can write the recording part yourself or use an SDK.</p>
+<h2 id="what-we-need-from-the-call">What we need from the call</h2>
+<p>What you have to build depends on your use case. For ours, we need:</p>
+<ul>
+<li><strong>The recording, with audio and video</strong>, to cut the clip. The customer may be showing something on the screen.</li>
+<li><strong>The transcript, with the right name on every sentence.</strong> If our PM asks &quot;would dark mode help?&quot; and the transcript says it was the customer, we have just invented a feature request.</li>
+<li><strong>Nothing live.</strong> We create the issues after the call.</li>
+</ul>
+<p>We&#39;ll do it for Google Meet on Windows.</p>
+<h2 id="what-it-takes-to-build-it">What it takes to build it</h2>
+<h3 id="capture-the-audio-and-video">Capture the audio and video</h3>
+<p>Windows can record everything the computer plays (<a href="https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording">loopback recording</a>). Electron has it as <a href="https://www.electronjs.org/docs/latest/api/session#sessetdisplaymediarequesthandlerhandler-opts"><code>audio: &#39;loopback&#39;</code></a>. Everything comes in one mix, even notifications.</p>
+<p>The mix doesn&#39;t include our own voice, so we also record the microphone and keep both in sync. With speakers, the microphone also picks up the other people, so we have to remove the echo.</p>
+<p>For the video, we can <a href="https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture">record the browser window</a>, but if we switch tabs, it records the other tab.</p>
+<p>It sounds easier than it is. When Maggie Veltri, from Recall.ai, <a href="https://www.recall.ai/blog/how-i-built-a-botless-meeting-recorder-from-scratch">built a recorder from scratch</a> on a Mac, the first version, with Electron, recorded the microphone and the sounds of the computer, but not the other people in the call.</p>
+<h3 id="know-who-said-what">Know who said what</h3>
+<p>With two people in the call, this is easy: the microphone has our voice and the computer&#39;s audio has theirs. With more people, the other voices are mixed.</p>
+<p>Working out who said each sentence is called diarization. Some models do it from the mixed audio, but they make mistakes and return labels like &quot;Speaker 1&quot; instead of names. A separate audio stream for each participant is more reliable, but hard to get from Meet.</p>
+<p>So we have to get the names from Meet&#39;s page, for example its live captions.</p>
+<h3 id="upload-store-and-transcribe">Upload, store and transcribe</h3>
+<p>The upload has to survive a bad connection, and the recording has to stay private. To cut the clip, the transcription service has to return the time of each word.</p>
+<h3 id="keep-it-working-when-meet-changes">Keep it working when Meet changes</h3>
+<p>To get the names, our code has to read them from Meet&#39;s page, and Google can change that page at any time. It happened to <a href="https://github.com/teja119/google-meet-transcriber">this open source extension</a>: it found Meet&#39;s captions by their CSS class names, Google changed them, and it stopped working until someone fixed it.</p>
+<h3 id="if-you-need-something-else">If you need something else</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>If you need...</th>
+<th>What changes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Text during the call</td>
+<td>You need a fast model that transcribes while people talk</td>
+</tr>
+<tr>
+<td>Mac</td>
+<td>The user has to give permission, and <a href="https://www.electronjs.org/docs/latest/api/desktop-capturer#caveats">the setup changes with the macOS version</a></td>
+</tr>
+<tr>
+<td>Zoom or Teams</td>
+<td>The call can be in a desktop app, so there is no web page to read the names from</td>
+</tr>
+</tbody></table></div>
+<h2 id="using-an-sdk-for-the-capture">Using an SDK for the capture</h2>
+<p>We don&#39;t want to maintain the part that gets the names, so we use Recall.ai&#39;s <a href="https://docs.recall.ai/docs/desktop-sdk">Desktop Recording SDK</a>. It captures the call, uploads it and gives us a transcript with names.</p>
+<p align="center">
+<img class="light" src="build-vs-sdk-light.webp" width="460" alt="Two lists with the same eight parts of a meeting recorder. Building it yourself, you build all eight. With Recall.ai, you build the app window and the backend, and Recall.ai covers detecting the meeting, capturing audio and video, matching each voice to a name, uploading and storing the recording, transcribing, and keeping up with changes in Meet."><img class="dark" src="build-vs-sdk-dark.webp" width="460" alt="Two lists with the same eight parts of a meeting recorder. Building it yourself, you build all eight. With Recall.ai, you build the app window and the backend, and Recall.ai covers detecting the meeting, capturing audio and video, matching each voice to a name, uploading and storing the recording, transcribing, and keeping up with changes in Meet.">
+</p><p>When Meet changes, we still have to wait for a new version of the SDK and update it, but we don&#39;t have to find out what broke. For example, <a href="https://docs.recall.ai/docs/dsdk-changelog">one update</a> fixed a bug that mixed up the other person with you while presenting.</p>
+<h3 id="how-the-sdk-works">How the SDK works</h3>
+<p>From opening the call to getting the transcript, this is what happens:</p>
+<ol>
+<li>The SDK tells our app when there is a call open.</li>
+<li>When we click Start, our backend asks Recall.ai for an upload token. The token only works for that recording, so the API key never leaves the backend.</li>
+<li>The SDK records the call and sends it straight to Recall.ai. The video never goes through our server.</li>
+<li>When the recording is ready, Recall.ai calls our backend (a webhook), and we ask for the transcript. Another webhook tells us when it&#39;s done.</li>
+</ol>
+<p align="center">
+<img class="light" src="how-the-sdk-works-light.webp" width="860" alt="Three people in a Google Meet call, Maya, Luis and you. The Desktop SDK, on your computer, records the call with each voice separate and sends the audio and video to Recall.ai, which stores the video and transcribes each voice. The result is a transcript with the right name on each sentence. Your backend gives the SDK an upload token, and Recall.ai tells it with webhooks when everything is ready."><img class="dark" src="how-the-sdk-works-dark.webp" width="860" alt="Three people in a Google Meet call, Maya, Luis and you. The Desktop SDK, on your computer, records the call with each voice separate and sends the audio and video to Recall.ai, which stores the video and transcribes each voice. The result is a transcript with the right name on each sentence. Your backend gives the SDK an upload token, and Recall.ai tells it with webhooks when everything is ready.">
+</p><p>So we still need a backend, and the user has to give the SDK permission to use the browser, once, before the first call.</p>
+<h3 id="raw-media-vs-legacy-capture">Raw Media vs Legacy capture</h3>
+<p>The SDK can record a call in two ways:</p>
+<ul>
+<li><strong><a href="https://docs.recall.ai/docs/desktop-recording-sdk-raw-media">Raw Media</a></strong> takes the call&#39;s own audio and video, with a separate stream for each person. It&#39;s the one in the diagram above.</li>
+<li><strong><a href="https://docs.recall.ai/docs/specialized-configurations">Legacy capture</a></strong> records what your computer shows and plays. The audio is one mix, and the names come from who Meet shows as speaking. When two people talk at once, words can go to the wrong person.</li>
+</ul>
+<p>The SDK uses Legacy capture when it <a href="https://docs.recall.ai/docs/specialized-configurations">can&#39;t use Raw Media</a>. Neither one adds a bot to the call, but in our tests with Raw Media, Meet listed us twice. The second entry is a companion, and other people can <a href="https://support.google.com/meet/answer/11295507">see it</a>, but the host doesn&#39;t have to let it in.</p>
+<p align="center">
+<img class="light" src="raw-media-vs-legacy-light.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Audio: one stream per participant plus the mix, or one mixed stream. Video: an MP4 plus live frames of each participant, or an MP4 of the meeting window. Speaker names: each stream is transcribed with its own name, or names are matched using Meet's active speaker events. People talking at once: each word keeps its speaker, or words can go to the wrong person. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts."><img class="dark" src="raw-media-vs-legacy-dark.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Audio: one stream per participant plus the mix, or one mixed stream. Video: an MP4 plus live frames of each participant, or an MP4 of the meeting window. Speaker names: each stream is transcribed with its own name, or names are matched using Meet's active speaker events. People talking at once: each word keeps its speaker, or words can go to the wrong person. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts.">
+</p><p>We use Raw Media because the right name matters more to us than an extra entry in the list. If you can&#39;t have that entry, try Legacy capture, with <a href="https://docs.recall.ai/docs/specialized-configurations"><code>disableRawMedia: true</code></a>.</p>
+<p>Even with Raw Media, two people sharing a laptop <a href="https://docs.recall.ai/docs/diarization">get the same name</a>.</p>
+<h3 id="when-its-better-to-build-it-yourself">When it&#39;s better to build it yourself</h3>
+<ul>
+<li><strong>You don&#39;t need names or video.</strong> Recording the system audio and the mic is enough.</li>
+<li><strong>The recording can&#39;t leave your computers.</strong> The SDK <a href="https://docs.recall.ai/docs/desktop-sdk">uploads it to Recall.ai</a>.</li>
+<li><strong>You need Linux or Intel Macs.</strong> The SDK <a href="https://docs.recall.ai/docs/dsdk-supported-platforms">doesn&#39;t support them</a>.</li>
+<li><strong>You record a lot of hours.</strong> Recall.ai costs <a href="https://www.recall.ai/pricing">$0.50 per hour, plus $0.15 for the transcript</a>, so your own recorder can be cheaper.</li>
+</ul>
+<p>If you host the calls on a <a href="https://support.google.com/meet/answer/9308681">Google Workspace plan with recording</a>, <a href="https://developers.google.com/workspace/meet/api/guides/artifacts">Meet&#39;s API</a> may already give you the video and transcript.</p>
+<h2 id="adding-it-to-an-electron-app">Adding it to an Electron app</h2>
+<p>The template has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.</p>
+<p>Starting the recording, with the call that the SDK found and the token from the backend:</p>
+<div class="codehilite"><div class="file">src/main.js</div><pre><code><span class="hljs-keyword">await</span> <span class="hljs-title class_">RecallAiSdk</span>.<span class="hljs-title function_">startRecording</span>({ windowId, <span class="hljs-attr">uploadToken</span>: upload.<span class="hljs-property">uploadToken</span> });</code></pre></div>
+<p>The SDK then sends a <code>recording-started</code> event. Check its <code>rawMedia</code> value: if it&#39;s <code>false</code>, you are recording with Legacy capture.</p>
+<p>And asking for the transcript, with each person&#39;s audio transcribed separately:</p>
+<div class="codehilite"><div class="file">src/backend.js</div><pre><code><span class="hljs-keyword">await</span> <span class="hljs-title function_">callRecallApi</span>(<span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-string">`/api/v1/recording/<span class="hljs-subst">${upload.recordingId}</span>/create_transcript/`</span>, {
+  <span class="hljs-attr">provider</span>: { <span class="hljs-attr">recallai_async</span>: { <span class="hljs-attr">language_code</span>: <span class="hljs-string">&#x27;auto&#x27;</span> } },
+  <span class="hljs-attr">diarization</span>: { <span class="hljs-attr">use_separate_streams_when_available</span>: <span class="hljs-literal">true</span> },
+});</code></pre></div>
+<p>In the template, the backend runs inside the app, to try it without a server. Don&#39;t ship it like that, or every user will have your API key.</p>
+<h2 id="from-the-transcript-to-linear">From the transcript to Linear</h2>
+<p>With the names right, the rest is short. A model (we use Gemini) picks the sentences where a customer asks for something. Our code copies the quote and its time from the transcript, so the model can&#39;t invent them, and <a href="https://ffmpeg.org/">ffmpeg</a> cuts that moment from the video.</p>
+<p>Nothing goes to Linear until you click &quot;Create issue&quot;, because the model can be wrong.</p>
+<p>We&#39;ve only tested it on Windows with Chrome, in short calls.</p>
+
+                </div>
+            </article>
+        </div>
+    </div>
+    <script src="../../script.js"></script>
+</body>
+
+</html>
