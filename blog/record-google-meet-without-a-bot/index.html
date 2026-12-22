@@ -111,6 +111,14 @@
 .page-body th, .page-body td { padding: 0.6rem 1.5rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color); }
 .page-body img.dark, .dark-theme .page-body img.light { display: none; }
 .dark-theme .page-body img.dark { display: block; }
+@media (max-width: 768px) {
+    .page-title { font-size: 1.6rem; margin-bottom: 0; }
+    .page-body h2 { font-size: 1.35rem; }
+    .page-body h3 { font-size: 1.15rem; }
+    /* Wide diagrams scroll sideways, so their text stays readable */
+    .page-body p[align=center] { overflow-x: auto; }
+    .page-body p[align=center] img { max-width: none; width: 720px; }
+}
 
 
 /*!
@@ -427,9 +435,7 @@
 </tbody></table></div>
 <h2 id="using-an-sdk-for-the-capture">Using an SDK for the capture</h2>
 <p>We don&#39;t want to maintain the part that gets the names, so we use Recall.ai&#39;s <a href="https://docs.recall.ai/docs/desktop-sdk">Desktop Recording SDK</a>. It captures the call, uploads it and gives us a transcript with names.</p>
-<p align="center">
-<img class="light" src="build-vs-sdk-light.webp" width="460" alt="Two lists with the same eight parts of a meeting recorder. Building it yourself, you build all eight. With Recall.ai, you build the app window and the backend, and Recall.ai covers detecting the meeting, capturing audio and video, matching each voice to a name, uploading and storing the recording, transcribing, and keeping up with changes in Meet."><img class="dark" src="build-vs-sdk-dark.webp" width="460" alt="Two lists with the same eight parts of a meeting recorder. Building it yourself, you build all eight. With Recall.ai, you build the app window and the backend, and Recall.ai covers detecting the meeting, capturing audio and video, matching each voice to a name, uploading and storing the recording, transcribing, and keeping up with changes in Meet.">
-</p><p>When Meet changes, we still have to wait for a new version of the SDK and update it, but we don&#39;t have to find out what broke. For example, <a href="https://docs.recall.ai/docs/dsdk-changelog">one update</a> fixed a bug that mixed up the other person with you while presenting.</p>
+<p>When Meet changes, we still have to wait for a new version of the SDK and update it, but we don&#39;t have to find out what broke. For example, <a href="https://docs.recall.ai/docs/dsdk-changelog">one update</a> fixed a bug that mixed up the other person with you while presenting.</p>
 <h3 id="how-the-sdk-works">How the SDK works</h3>
 <p>From opening the call to getting the transcript, this is what happens:</p>
 <ol>
@@ -438,8 +444,9 @@
 <li>The SDK records the call and sends it straight to Recall.ai. The video never goes through our server.</li>
 <li>When the recording is ready, Recall.ai calls our backend (a webhook), and we ask for the transcript. Another webhook tells us when it&#39;s done.</li>
 </ol>
+<p>This is the same call, first with our own recorder and then with the SDK. The big difference is that the voices never get mixed, so nobody has to guess the names:</p>
 <p align="center">
-<img class="light" src="how-the-sdk-works-light.webp" width="860" alt="Three people in a Google Meet call, Maya, Luis and you. The Desktop SDK, on your computer, records the call with each voice separate and sends the audio and video to Recall.ai, which stores the video and transcribes each voice. The result is a transcript with the right name on each sentence. Your backend gives the SDK an upload token, and Recall.ai tells it with webhooks when everything is ready."><img class="dark" src="how-the-sdk-works-dark.webp" width="860" alt="Three people in a Google Meet call, Maya, Luis and you. The Desktop SDK, on your computer, records the call with each voice separate and sends the audio and video to Recall.ai, which stores the video and transcribes each voice. The result is a transcript with the right name on each sentence. Your backend gives the SDK an upload token, and Recall.ai tells it with webhooks when everything is ready.">
+<img class="light" src="how-the-sdk-works-light.webp" width="860" alt="The same Google Meet call with Maya, Luis and you, recorded in two ways. Building it yourself, Maya and Luis arrive in one audio mix, your microphone is recorded apart, and the names are read from Meet's page. Your code syncs the audio, removes the echo, stores the video, transcribes and guesses which name goes with each voice. With the SDK and Raw Media, the Desktop SDK records one audio stream per person with their name, and Recall.ai stores the video and transcribes each stream. You only build the backend, which gives the SDK an upload token and receives webhooks."><img class="dark" src="how-the-sdk-works-dark.webp" width="860" alt="The same Google Meet call with Maya, Luis and you, recorded in two ways. Building it yourself, Maya and Luis arrive in one audio mix, your microphone is recorded apart, and the names are read from Meet's page. Your code syncs the audio, removes the echo, stores the video, transcribes and guesses which name goes with each voice. With the SDK and Raw Media, the Desktop SDK records one audio stream per person with their name, and Recall.ai stores the video and transcribes each stream. You only build the backend, which gives the SDK an upload token and receives webhooks.">
 </p><p>So we still need a backend, and the user has to give the SDK permission to use the browser, once, before the first call.</p>
 <h3 id="raw-media-vs-legacy-capture">Raw Media vs Legacy capture</h3>
 <p>The SDK can record a call in two ways:</p>
