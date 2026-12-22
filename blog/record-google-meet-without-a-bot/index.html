@@ -112,6 +112,10 @@
 .page-body img.dark, .dark-theme .page-body img.light { display: none; }
 .dark-theme .page-body img.dark { display: block; }
 /* Sections that open when pressed */
+/* The browser must not scroll by itself when one opens, so the heading stays put and the text appears below it */
+.page-body { overflow-anchor: none; }
+.section summary { -webkit-tap-highlight-color: transparent; }
+.section summary:focus:not(:focus-visible) { outline: none; }
 .section { border-bottom: 1px solid var(--border-color); }
 .section .section { margin-left: 1rem; }
 .section .section:last-child { border-bottom: 0; }
@@ -128,9 +132,6 @@
     .page-title { font-size: 1.6rem; margin-bottom: 0; }
     .page-body h2 { font-size: 1.35rem; }
     .page-body h3 { font-size: 1.15rem; }
-    /* Wide diagrams scroll sideways, so their text stays readable */
-    .page-body p[align=center] { overflow-x: auto; }
-    .page-body p[align=center] img { max-width: none; width: 720px; }
 }
 
 
@@ -529,6 +530,14 @@
             </article>
         </div>
     </div>
+    <script>
+        // When a section closes near the end, the page keeps its height down to the bottom of the screen, so it doesn't jump
+        const pageBody = document.querySelector('.page-body');
+        pageBody.addEventListener('click', (event) => {
+            if (!event.target.closest('summary')) return;
+            pageBody.style.minHeight = `${window.innerHeight - pageBody.getBoundingClientRect().top}px`;
+        });
+    </script>
     <script src="../../script.js"></script>
 </body>
 
