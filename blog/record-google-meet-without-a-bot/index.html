@@ -12,9 +12,9 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="How to record Google Meet from your own computer, with video and a transcript that knows who said what, and turn customer calls into Linear issues.">
-    <meta name="date" content="Dec 22, 2026">
-    <title>How to record Google Meet without a bot: video, per-participant audio and diarized transcripts</title>
+    <meta name="description" content="Building a botless Google Meet desktop recorder on Windows 11 with Electron and native Windows APIs vs Recall.ai Desktop Recording SDK.">
+    <meta name="date" content="Dec 29, 2026">
+    <title>How to build a desktop meeting recorder that captures Google Meet without a bot</title>
     <link rel="icon" href="../../assets/svg/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <style>
@@ -111,24 +111,11 @@
 .page-body th, .page-body td { padding: 0.6rem 1.5rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-color); }
 .page-body img.dark, .dark-theme .page-body img.light { display: none; }
 .dark-theme .page-body img.dark { display: block; }
-/* Sections that open when pressed */
-/* The browser must not scroll by itself when one opens, so the heading stays put and the text appears below it */
-.page-body { overflow-anchor: none; }
-.section summary { -webkit-tap-highlight-color: transparent; }
-.section summary:focus:not(:focus-visible) { outline: none; }
-.section { border-bottom: 1px solid var(--border-color); }
-.section .section { margin-left: 1rem; }
-.section .section:last-child { border-bottom: 0; }
-.section summary { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 0; cursor: pointer; list-style: none; }
-.section summary::-webkit-details-marker { display: none; }
-.section summary::before { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }
-.section[open] > summary::before { transform: rotate(45deg); }
-/* Subsections have a dot: hollow when closed, filled when open */
-.section .section > summary::before { border-width: 2px; border-radius: 50%; transform: none; }
-.section .section[open] > summary::before { background: currentColor; transform: none; }
-.page-body .section summary :is(h2, h3) { margin: 0; }
 @media (max-width: 768px) {
-    .section .section { margin-left: 0.5rem; }
+    .page-title { font-size: 1.6rem; margin-bottom: 0; }
+    .page-body h2 { font-size: 1.35rem; }
+    .page-body h3 { font-size: 1.15rem; }
+}
     .page-title { font-size: 1.6rem; margin-bottom: 0; }
     .page-body h2 { font-size: 1.35rem; }
     .page-body h3 { font-size: 1.15rem; }
@@ -353,7 +340,13 @@
   
 }
 }
-    </style>
+    
+.page-body h2 { margin-top: 2.8rem; }
+.page-body h3 { margin-top: 2.1rem; }
+.page-body h4 { margin-top: 1.6rem; }
+.page-body pre { overflow-x: auto; padding: 1rem; margin: 1.2rem 0; border-radius: 8px; }
+.page-body p { margin-bottom: 1.15rem; }
+</style>
 </head>
 
 <body>
@@ -395,150 +388,388 @@
         <div class="content">
             <article class="page sans">
                 <header>
-                    <h1 class="page-title">How to record Google Meet without a bot: video, per-participant audio and diarized transcripts</h1>
+                    <h1 class="page-title">How to build a desktop meeting recorder that captures Google Meet without a bot</h1>
                     <p class="page-description"></p>
                 </header>
                 <div class="page-body">
-<details class="section" open>
-<summary><h2 id="what-were-building">What we&#39;re building</h2></summary>
-<blockquote>
-<p><strong>The goal:</strong> every feature request from our customer calls becomes a Linear issue, with a clip of the customer asking for it.</p>
-</blockquote>
-<video src="demo.mp4" poster="demo-poster.webp" width="100%" controls playsinline>
-</video><p>To cut that clip, we need to keep the recording. A note taker doesn&#39;t have to: Granola, for example, <a href="https://docs.granola.ai/help-center/taking-notes/transcription">works from the transcript and doesn&#39;t save the audio</a>. That&#39;s why we&#39;re building our own.</p>
-<p>We also don&#39;t want a bot that has to be let into the call, so the recorder has to run on our computer. We&#39;ll build it in JavaScript, with Electron. You can write the recording part yourself or use an SDK.</p>
-</details>
-<details class="section">
-<summary><h2 id="what-we-need-from-the-call">What we need from the call</h2></summary>
-<p>What you have to build depends on your use case. For ours, we need:</p>
-<ul>
-<li><strong>The recording, with audio and video</strong>, to cut the clip. The customer may be showing something on the screen.</li>
-<li><strong>The transcript, with the right name on every sentence.</strong> If our PM asks &quot;would dark mode help?&quot; and the transcript says it was the customer, we have just invented a feature request.</li>
-<li><strong>Nothing live.</strong> We create the issues after the call.</li>
-</ul>
-<p>We&#39;ll do it for Google Meet on Windows.</p>
-</details>
-<details class="section">
-<summary><h2 id="what-it-takes-to-build-it">What it takes to build it</h2></summary>
-<details class="section">
-<summary><h3 id="capture-the-audio-and-video">Capture the audio and video</h3></summary>
-<p>Windows can record everything the computer plays (<a href="https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording">loopback recording</a>). Electron has it as <a href="https://www.electronjs.org/docs/latest/api/session#sessetdisplaymediarequesthandlerhandler-opts"><code>audio: &#39;loopback&#39;</code></a>. Everything comes in one mix, even notifications.</p>
-<p>The mix doesn&#39;t include our own voice, so we also record the microphone and keep both in sync. With speakers, the microphone also picks up the other people, so we have to remove the echo.</p>
-<p>For the video, we can <a href="https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture">record the browser window</a>, but if we switch tabs, it records the other tab.</p>
-</details>
-<details class="section">
-<summary><h3 id="know-who-said-what">Know who said what</h3></summary>
-<p>With two people in the call, this is easy: the microphone has our voice and the computer&#39;s audio has theirs. With more people, the other voices are mixed.</p>
-<p>Working out who said each sentence is called diarization. Some models do it from the mixed audio, but they make mistakes and return labels like &quot;Speaker 1&quot; instead of names. A separate audio stream for each participant is more reliable, but hard to get from Meet.</p>
-<p>So we have to get the names from Meet&#39;s page, for example its live captions.</p>
-</details>
-<details class="section">
-<summary><h3 id="upload-store-and-transcribe">Upload, store and transcribe</h3></summary>
-<p>The upload has to survive a bad connection, and the recording has to stay private. To cut the clip, the transcription service has to return the time of each word.</p>
-</details>
-<details class="section">
-<summary><h3 id="keep-it-working-when-meet-changes">Keep it working when Meet changes</h3></summary>
-<p>To get the names, our code has to read them from Meet&#39;s page, and Google can change that page at any time. It happened to <a href="https://github.com/teja119/google-meet-transcriber">this open source extension</a>: it found Meet&#39;s captions by their CSS class names, Google changed them, and it stopped working until someone fixed it.</p>
-</details>
-<details class="section">
-<summary><h3 id="if-you-need-something-else">If you need something else</h3></summary>
+<p>To build a desktop meeting recorder without a bot, you need three streams: system audio, the user's mic, and the browser window with the Meet call. If you also want diarization, you need to map who said each sentence. Say your app turns customer calls into Linear issues. If your PM asks "Would dark mode help?" and the transcript credits the customer, you just invented a feature request.</p>
+<p>I built this twice on Windows 11: first from scratch with Electron and native Windows APIs, and then with Recall.ai's <a href="https://docs.recall.ai/docs/desktop-sdk">Desktop Recording SDK</a> inside <a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample">a sample Electron app</a>. If you just want the comparison table, <a href="#build-it-or-use-the-sdk">jump to the end</a>.</p>
+<h2 id="why-choose-desktop-recording-over-a-bot">Why choose desktop recording over a bot?</h2>
+<p>First is form factor. If you already ship a desktop app on the user's machine, recording is just another button in an app they already keep open.</p>
+<p>Second is UX. You don't add an extra bot tile to the call, which can make people uncomfortable on sales or customer calls even when everyone knows the meeting is recorded. (With Recall.ai's Raw Media mode, Meet still lists your user twice as a companion, covered in Option 2.)</p>
+<p>Third is waiting rooms. When an external org hosts the call, the host decides whether to admit a bot. A desktop recorder works as long as your user is in the call.</p>
+<p>A <a href="https://www.recall.ai/product/meeting-bot-api">meeting bot</a> still makes more sense if nobody has your app installed, or if you need calls recorded when your user doesn't attend.</p>
+<p>Also plan for participant consent. Without a bot in the participant list, nobody can see they are being recorded, so your app has to notify everyone (calendar note, verbal heads-up, or chat message). Some jurisdictions require everyone's consent, not just notice. Recall.ai's SDK has a flag that posts a notice in Meet's chat for you.</p>
+<h2 id="option-1-building-it-without-an-sdk">Option 1: Building it without an SDK</h2>
+<p>Recall.ai already has <a href="https://www.recall.ai/blog/how-i-built-a-botless-meeting-recorder-from-scratch">a guide on building a botless recorder on macOS</a>. I built this on Windows 11 with Electron 45.8 and Chromium 156. I started with synthetic voices and test tones in Chrome 159 so I knew what each file should contain, then tested the browser side in a real two-person Meet call in Brave 159. I only had my laptop, so I didn't test a headset, Windows 10, or macOS.</p>
+<h3 id="start-with-electron-s-system-audio-loopback">Start with Electron's system audio loopback</h3>
+<p>First we need two audio streams: our mic and everyone else coming out of the speakers. On Windows we capture speaker output with <strong>loopback</strong>, a mode that opens an output device for reading so the OS copies what other apps play.</p>
+<p>This works in Electron because Chromium supports Windows loopback via <code>getDisplayMedia()</code>, built for sharing a screen with audio. Since Electron has no built-in picker pop-up, <code>main.mjs</code> registers <code>setDisplayMediaRequestHandler</code> and answers <code>{ video: screen, audio: 'loopback' }</code>. In <code>renderer.js</code> we stop the video track, open the mic with <code>getUserMedia()</code>, and let <code>MediaRecorder</code> flush <code>them.webm</code> and <code>me.webm</code> every 5 seconds. <code>preload.cjs</code> just bridges chunks to disk.</p>
+<div class="codehilite"><pre><code class="language-js">// main.mjs
+import { appendFile } from 'node:fs/promises';
+import path from 'node:path';
+import { app, BrowserWindow, desktopCapturer, ipcMain, session } from 'electron';
+
+app.whenReady().then(() =&gt; {
+  // Answers getDisplayMedia() without showing a picker.
+  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) =&gt; {
+    const [screen] = await desktopCapturer.getSources({ types: ['screen'] });
+    callback({ video: screen, audio: 'loopback' });
+  });
+  ipcMain.handle('save-chunk', (_event, track, bytes) =&gt; {
+    if (!['me', 'them'].includes(track)) throw new Error('Unknown track');
+    return appendFile(path.join(app.getPath('userData'), `${track}.webm`), Buffer.from(bytes));
+  });
+  const preload = path.join(import.meta.dirname, 'preload.cjs');
+  new BrowserWindow({ webPreferences: { preload } }).loadFile('index.html');
+});
+</code></pre></div>
+<div class="codehilite"><pre><code class="language-js">// preload.cjs
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('saveChunk', (track, bytes) =&gt; ipcRenderer.invoke('save-chunk', track, bytes));
+</code></pre></div>
+<div class="codehilite"><pre><code class="language-js">// renderer.js
+const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+
+async function startRecording() {
+  // getDisplayMedia() insists on video. Stopping that track leaves the audio running.
+  const system = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: { ...RAW, restrictOwnAudio: true },
+  });
+  system.getVideoTracks()[0].stop();
+  const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: 'all' } });
+
+  return [record('them', system), record('me', mic)];
+}
+
+function record(track, stream) {
+  const recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()), {
+    mimeType: 'audio/webm;codecs=opus',
+  });
+  recorder.ondataavailable = async ({ data }) =&gt; saveChunk(track, await data.arrayBuffer());
+  recorder.start(5000); // hand over a chunk every 5 seconds
+  return recorder;
+}
+
+document.querySelector('button').onclick = startRecording;
+</code></pre></div>
+<p>With a one-line HTML button, that's 44 lines total.</p>
+<p>The first snag: passing <code>audio: true</code> to <code>getDisplayMedia()</code> makes Chromium treat system audio like a call mic. It downmixes to mono and enables <code>echoCancellation</code>, <code>noiseSuppression</code>, and <code>autoGainControl</code>, which dropped my test tones by 24 dB. Turning those three filters off with <code>RAW</code> fixes it.</p>
+<p>On the mic side, <code>echoCancellation: 'all'</code> (<a href="https://developer.chrome.com/release-notes/141">added in Chrome 141</a>) strips speaker playback from the mic track. Because I ran my live Meet test with speakers muted, I verified Electron accepts <code>'all'</code> and records both tracks, not real acoustic echo cancellation. I also passed <code>restrictOwnAudio: true</code> on the system track, which on Windows 11 changes which output devices get recorded.</p>
+<h3 id="windows-default-devices-process-loopback-and-output-switches">Windows default devices, process loopback, and output switches</h3>
+<p>Under the hood, Windows audio runs on WASAPI. Windows routes sounds using <a href="https://learn.microsoft.com/en-us/windows/win32/coreaudio/device-roles">three device roles</a>: <code>eConsole</code> (system sounds/games), <code>eMultimedia</code> (music/YouTube), and <code>eCommunications</code> (voice/video calls). Windows Settings groups the first two together, leaving two visible defaults (on my laptop: built-in speakers and my HDMI monitor).</p>
+<p>Because WASAPI loopback <a href="https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording">only captures one device at a time</a>, if Meet plays through the other default device or a headset, you record silence.</p>
+<p>Setting <code>restrictOwnAudio: true</code> in Electron works around this on Windows 11: Chromium switches to exclude-mode capture across every output device except your own app, so the tone on my HDMI communications device showed up cleanly. The catch is that <strong>everything else on the PC gets recorded too</strong> (Spotify, notifications, other tabs), and Windows 10 falls back to single-device loopback.</p>
+<p>To keep Spotify out, you need native <a href="https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/">WASAPI process loopback</a> (Recall.ai's <a href="https://www.recall.ai/blog/windows-wasapi">WASAPI guide</a> goes deeper) aimed at Chrome's process tree across all output devices. Even then, you can't isolate one Chrome tab from outside the browser: targeting just the Meet tab's PID gave me ~100 silent packets per second with zero errors, because Chrome routes every tab through one shared audio process. Targeting Chrome's main tree leaves Spotify out, but a YouTube tab in the same browser still mixes into the call.</p>
+<p><img alt="Table of four test tones and three capture methods. Device loopback of the default output records a Chrome tab on the default speakers, another app, and another Chrome tab, but misses a tab that plays on the communications device. Process loopback on Chrome's process tree records the tabs on both devices and leaves out the other app, but includes the other tab. Process loopback on one tab's own process records only silence." src="assets/audio-paths.png" /></p>
+<p>You hit a similar silent failure if the user switches default output mid-call (like putting on a headset). I scripted a switch from laptop speakers to my HDMI monitor while Chrome played a tone:</p>
 <div class="table"><table>
 <thead>
 <tr>
-<th>If you need...</th>
-<th>What changes</th>
+<th>Recorder</th>
+<th>After the default output changes</th>
 </tr>
 </thead>
-<tbody><tr>
-<td>Text during the call</td>
-<td>You need a fast model that transcribes while people talk</td>
+<tbody>
+<tr>
+<td>WASAPI loopback on the original device</td>
+<td>Chrome moves to the new device. No packets, no error</td>
 </tr>
 <tr>
-<td>Mac</td>
-<td>The user has to give permission, and <a href="https://www.electronjs.org/docs/latest/api/desktop-capturer#caveats">the setup changes with the macOS version</a></td>
+<td>Electron <code>audio: 'loopback'</code></td>
+<td>Digital silence. The track still says <code>live</code>, with no <code>ended</code> or <code>mute</code> event</td>
 </tr>
 <tr>
-<td>Zoom or Teams</td>
-<td>The call can be in a desktop app, so there is no web page to read the names from</td>
+<td>Electron with <code>restrictOwnAudio</code></td>
+<td>Keeps recording</td>
 </tr>
-</tbody></table></div>
-</details>
-</details>
-<details class="section">
-<summary><h2 id="using-an-sdk-for-the-capture">Using an SDK for the capture</h2></summary>
-<p>We don&#39;t want to maintain the part that gets the names, so we use Recall.ai&#39;s <a href="https://docs.recall.ai/docs/desktop-sdk">Desktop Recording SDK</a>. It captures the call, uploads it and gives us a transcript with names.</p>
-<p>When Meet changes, we still have to wait for a new version of the SDK and update it, but we don&#39;t have to find out what broke. For example, <a href="https://docs.recall.ai/docs/dsdk-changelog">one update</a> fixed a bug that mixed up the other person with you while presenting.</p>
-<details class="section">
-<summary><h3 id="how-the-sdk-works">How the SDK works</h3></summary>
-<p>From opening the call to getting the transcript, this is what happens:</p>
-<ol>
-<li>The SDK tells our app when there is a call open.</li>
-<li>When we click Start, our backend asks Recall.ai for an upload token. The token only works for that recording, so the API key never leaves the backend.</li>
-<li>The SDK records the call and sends it straight to Recall.ai. The video never goes through our server.</li>
-<li>When the recording is ready, Recall.ai calls our backend (a webhook), and we ask for the transcript. Another webhook tells us when it&#39;s done.</li>
-</ol>
-<p>This is the same call, first with our own recorder and then with the SDK. The big difference is that the voices never get mixed, so nobody has to guess the names:</p>
-<p align="center">
-<img class="light" src="how-the-sdk-works-light.webp" width="860" alt="The same Google Meet call with Maya, Luis and you, recorded in two ways. Building it yourself, Maya and Luis arrive in one audio mix, your microphone is recorded apart, and the names are read from Meet's page. Your code syncs the audio, removes the echo, stores the video, transcribes and guesses which name goes with each voice. With the SDK and Raw Media, the Desktop SDK records one audio stream per person with their name, and Recall.ai stores the video and transcribes each stream. You only build the backend, which gives the SDK an upload token and receives webhooks."><img class="dark" src="how-the-sdk-works-dark.webp" width="860" alt="The same Google Meet call with Maya, Luis and you, recorded in two ways. Building it yourself, Maya and Luis arrive in one audio mix, your microphone is recorded apart, and the names are read from Meet's page. Your code syncs the audio, removes the echo, stores the video, transcribes and guesses which name goes with each voice. With the SDK and Raw Media, the Desktop SDK records one audio stream per person with their name, and Recall.ai stores the video and transcribes each stream. You only build the backend, which gives the SDK an upload token and receives webhooks.">
-</p><p>So we still need a backend, and the user has to give the SDK permission to use the browser, once, before the first call.</p>
-</details>
-<details class="section">
-<summary><h3 id="raw-media-vs-legacy-capture">Raw Media vs Legacy capture</h3></summary>
-<p>The SDK can record a call in two ways:</p>
-<ul>
-<li><strong><a href="https://docs.recall.ai/docs/desktop-recording-sdk-raw-media">Raw Media</a></strong> takes the call&#39;s own audio and video, with a separate stream for each person. It&#39;s the one in the diagram above.</li>
-<li><strong><a href="https://docs.recall.ai/docs/specialized-configurations">Legacy capture</a></strong> records what your computer shows and plays. The audio is one mix, and the names come from who Meet shows as speaking. When two people talk at once, words can go to the wrong person.</li>
-</ul>
-<p>The SDK uses Legacy capture when it <a href="https://docs.recall.ai/docs/specialized-configurations">can&#39;t use Raw Media</a>. Neither one adds a bot to the call, but in our tests with Raw Media, Meet listed us twice. The second entry is a companion, and other people can <a href="https://support.google.com/meet/answer/11295507">see it</a>, but the host doesn&#39;t have to let it in.</p>
-<p align="center">
-<img class="light" src="raw-media-vs-legacy-light.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Speaker names: one audio stream per person, each with its own name, or names matched from mixed audio, which can fail if people overlap. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts."><img class="dark" src="raw-media-vs-legacy-dark.webp" width="760" alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the mic and the system audio. Who joins the call: no bot, but Meet can list you twice, as a companion, or no bot. Speaker names: one audio stream per person, each with its own name, or names matched from mixed audio, which can fail if people overlap. Meet tab in the background: video keeps recording, or it stops without picture-in-picture. Setup on Windows: one permission before the first call, or no permission prompts.">
-</p><p>We use Raw Media because the right name matters more to us than an extra entry in the list. If you can&#39;t have that entry, try Legacy capture, with <a href="https://docs.recall.ai/docs/specialized-configurations"><code>disableRawMedia: true</code></a>.</p>
-<p>Even with Raw Media, two people sharing a laptop <a href="https://docs.recall.ai/docs/diarization">get the same name</a>.</p>
-</details>
-<details class="section">
-<summary><h3 id="when-its-better-to-build-it-yourself">When it&#39;s better to build it yourself</h3></summary>
-<ul>
-<li><strong>You don&#39;t need names or video.</strong> Recording the system audio and the mic is enough.</li>
-<li><strong>The recording can&#39;t leave your computers.</strong> The SDK <a href="https://docs.recall.ai/docs/desktop-sdk">uploads it to Recall.ai</a>.</li>
-<li><strong>You need Linux or Intel Macs.</strong> The SDK <a href="https://docs.recall.ai/docs/dsdk-supported-platforms">doesn&#39;t support them</a>.</li>
-<li><strong>You record a lot of hours.</strong> Recall.ai costs <a href="https://www.recall.ai/pricing">$0.50 per hour, plus $0.15 for the transcript</a>, so your own recorder can be cheaper.</li>
-</ul>
-<p>If you host the calls on a <a href="https://support.google.com/meet/answer/9308681">Google Workspace plan with recording</a>, <a href="https://developers.google.com/workspace/meet/api/guides/artifacts">Meet&#39;s API</a> may already give you the video and transcript.</p>
-</details>
-</details>
-<details class="section">
-<summary><h2 id="adding-it-to-an-electron-app">Adding it to an Electron app</h2></summary>
-<p><a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample">The template</a> has the whole recorder and its setup. You need Windows with Chrome, Node.js and a Recall.ai account. These are the two parts that matter most.</p>
-<p>Starting the recording, with the call that the SDK found and the token from the backend:</p>
-<div class="codehilite"><div class="file">src/main.js</div><pre><code><span class="hljs-keyword">await</span> <span class="hljs-title class_">RecallAiSdk</span>.<span class="hljs-title function_">startRecording</span>({ windowId, <span class="hljs-attr">uploadToken</span>: upload.<span class="hljs-property">uploadToken</span> });</code></pre></div>
-<p>The SDK then sends a <code>recording-started</code> event. Check its <code>rawMedia</code> value: if it&#39;s <code>false</code>, you are recording with Legacy capture.</p>
-<p>And asking for the transcript, with each person&#39;s audio transcribed separately:</p>
-<div class="codehilite"><div class="file">src/backend.js</div><pre><code><span class="hljs-keyword">await</span> <span class="hljs-title function_">callRecallApi</span>(<span class="hljs-string">&#x27;POST&#x27;</span>, <span class="hljs-string">`/api/v1/recording/<span class="hljs-subst">${upload.recordingId}</span>/create_transcript/`</span>, {
-  <span class="hljs-attr">provider</span>: { <span class="hljs-attr">recallai_async</span>: { <span class="hljs-attr">language_code</span>: <span class="hljs-string">&#x27;auto&#x27;</span> } },
-  <span class="hljs-attr">diarization</span>: { <span class="hljs-attr">use_separate_streams_when_available</span>: <span class="hljs-literal">true</span> },
-});</code></pre></div>
-<p>In the template, the backend runs inside the app, to try it without a server. Don&#39;t ship it like that, or every user will have your API key.</p>
-</details>
-<details class="section">
-<summary><h2 id="from-the-transcript-to-linear">From the transcript to Linear</h2></summary>
-<p>With the names right, the rest is short. A model (we use Gemini) picks the sentences where a customer asks for something. Our code copies the quote and its time from the transcript, so the model can&#39;t invent them, and <a href="https://ffmpeg.org/">ffmpeg</a> cuts that moment from the video.</p>
-<p>Nothing goes to Linear until you click &quot;Create issue&quot;, because the model can be wrong.</p>
-<p>We&#39;ve only tested it on Windows with Chrome, in short calls.</p>
-</details>
+<tr>
+<td>WASAPI process loopback on Chrome</td>
+<td>Keeps recording, with a small dip during the switch</td>
+</tr>
+</tbody>
+</table></div>
+<p>WASAPI only throws <a href="https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"><code>AUDCLNT_E_DEVICE_INVALIDATED</code></a> when a device is physically unplugged. If the old speakers stay connected and Chrome moves to the new default, nothing errors out. In native code, listen for <code>IMMNotificationClient::OnDefaultDeviceChanged</code> and reopen the stream. In Electron, listen for <code>devicechange</code> and restart capture. Either way, show a live volume meter on both tracks so a dead track is obvious.</p>
+<h3 id="permissions-meet-s-mute-button-and-finding-the-window-with-ui-automation">Permissions, Meet's mute button, and finding the window with UI Automation</h3>
+<p>Windows doesn't prompt for system audio, but users can block desktop mic access in Settings with no pop-up. Check before recording with <code>systemPreferences.getMediaAccessStatus('microphone') !== 'granted'</code> and open Settings via <code>shell.openExternal('ms-settings:privacy-microphone')</code>:</p>
+<div class="codehilite"><pre><code class="language-js">// main.mjs (import shell and systemPreferences from 'electron')
+if (systemPreferences.getMediaAccessStatus('microphone') !== 'granted') {
+  shell.openExternal('ms-settings:privacy-microphone');
+}
+</code></pre></div>
+<p>My laptop returned <code>granted</code>, so I never hit the other branch. On macOS, initial setup has much more friction (mic, screen recording, and accessibility prompts).</p>
+<p>Then comes the privacy trap: <strong>muting yourself in Meet doesn't mute your mic on Windows</strong>. Clicking Meet's red mute button only tells the Chrome tab to stop sending WebRTC audio. Windows has no idea, so your Electron app keeps recording the open mic. In a live call where Meet popped up "Are you talking? Your mic is off.", <code>me.webm</code> still recorded my voice clearly at -21.6 dBFS (peaks at -8.1 dBFS - on the dBFS scale, 0 is the ceiling and below -90 is effectively silence).</p>
+<p>To respect Meet's mute state, you have to read the button from Meet's UI. First you need to find the call window, and window titles won't cut it because a Chrome window title only shows the active tab. The second the user checks Gmail, "Meet" disappears from the title.</p>
+<p>The Windows solution is <strong>UI Automation</strong>, the accessibility API screen readers like Narrator use to inspect tabs, text fields, and buttons. Node and Electron have no built-in UIA support, so in production this lives in a native addon or helper process. I tested it in Python with <code>comtypes</code> and <code>pywin32</code> calling <code>UIAutomationCore.dll</code>:</p>
+<div class="codehilite"><pre><code class="language-python">import comtypes.client, win32gui
+comtypes.client.GetModule(&quot;UIAutomationCore.dll&quot;)
+from comtypes.gen import UIAutomationClient as UIA
 
+CONTROL_TYPE, TAB_ITEM, EDIT = 30003, 50019, 50004
+SELECTED, VALUE = 30079, 30045
+uia = comtypes.client.CreateObject(UIA.CUIAutomation, interface=UIA.IUIAutomation)
+
+def descendants(root, control_type):
+    condition = uia.CreatePropertyCondition(CONTROL_TYPE, control_type)
+    found = root.FindAll(UIA.TreeScope_Descendants, condition)
+    return [found.GetElement(i) for i in range(found.Length)]
+
+def chrome_windows():
+    handles = []
+    win32gui.EnumWindows(lambda h, _: handles.append(h), None)
+    return [h for h in handles if win32gui.IsWindowVisible(h)
+            and win32gui.GetClassName(h) == &quot;Chrome_WidgetWin_1&quot;]
+
+for hwnd in chrome_windows():
+    root = uia.ElementFromHandle(hwnd)
+    tabs = [(t.CurrentName, bool(t.GetCurrentPropertyValue(SELECTED)))
+            for t in descendants(root, TAB_ITEM)]
+    edits = [e.GetCurrentPropertyValue(VALUE) for e in descendants(root, EDIT)]
+    print(win32gui.GetWindowText(hwnd), tabs, edits)
+</code></pre></div>
+<p>Because Chrome, Edge, Brave, and every Electron app share class <code>Chrome_WidgetWin_1</code>, filter by process name too (<code>chrome.exe</code>, <code>msedge.exe</code>), then walk the tree for <code>TabItem</code>, <code>Edit</code>, and <code>Button</code>. On my real Meet call (7 open tabs, 63 buttons), each query took 25-32 ms active and 37-46 ms minimized. The address bar returned <code>meet.google.com/pdk-tnrt-wmt?authuser=0</code> (no <code>https://</code>), and UIA found <code>Turn on microphone</code>, <code>Captions and translation</code>, <code>Leave call</code>, and participant names even while minimized.</p>
+<p>Three UIA traps came up right away:</p>
+<ul>
+<li>Lazy accessibility tree: Chromium builds page accessibility trees on demand, so the first query can come back empty. Retry once or twice.</li>
+<li>Active tab only: UIA lists every tab's name, but page buttons and captions only exist for the front tab. When the user switches to Gmail, cache the last mute state and drop mic audio if they were muted.</li>
+<li>Localized tab names: Chromium appends tab status in the browser's UI language. My Spanish browser showed <code>Uso de memoria de Meet - pdk-tnrt-wmt: grabación de la cámara y el micrófono: 562 MB</code> while Meet's buttons stayed English (<code>Turn on microphone</code>). Match substrings and handle translations, never exact strings.</li>
+</ul>
+<h3 id="window-capture-picture-in-picture-and-why-you-can-t-just-capture-the-tab">Window capture, Picture-in-Picture, and why you can't just capture the tab</h3>
+<p>Recording the full screen leaks notifications, Slack, or a password manager, so you target the browser window with Windows Graphics Capture (tested in Python with <code>windows-capture</code>; in Electron you'd start from <code>desktopCapturer.getSources({ types: ['window'] })</code>, though I haven't tested that Electron path).</p>
+<p><img alt="Five captures of the same Chrome window. With the call tab selected: 58.5 frames per second. After switching tabs: 58 frames per second, of the inbox. Fully covered by another window: no frames. Minimized: no frames. The Picture-in-Picture window, with the main one minimized: 60 frames per second." src="assets/window-capture-states.png" /></p>
+<p>Window capture breaks as soon as someone multitasks during a call:</p>
+<ul>
+<li>Tab switching: WGC captures the Chrome window, not the Meet tab. Clicking Gmail records the user's inbox at full frame rate unless you poll the active tab via UIA and blank the video.</li>
+<li>Occlusion and minimizing: When another window fully covers Chrome, <a href="https://chromium.googlesource.com/chromium/src/+/main/docs/windows_native_window_occlusion_tracking.md">Chrome treats it like a background tab and stops rendering frames</a>. On my real Meet call, capture dropped from 29.0 fps straight to 0.0 fps with no errors behind a maximized window, recovering to 29.0 fps when uncovered. Minimizing also gave 0.0 fps. Recall.ai's docs note that <a href="https://docs.recall.ai/docs/legacy-local-recording-behavior#when-will-legacy-capture-record-video">Legacy capture keeps recording behind a covering window</a> via a different capture path.</li>
+<li>Automatic Picture-in-Picture: Switching tabs in Meet pops open an <a href="https://workspaceupdates.googleblog.com/2024/08/picture-in-picture-in-google-meet-will-open-when-switching-tabs.html">auto-PiP window</a> (<code>Chrome_WidgetWin_1</code>, <code>WS_EX_TOPMOST</code>) titled <code>Meet - pdk-tnrt-wmt</code> without the browser suffix. On my call it held 31.2 fps while the main window sat on another tab, kept 29.2 fps when I minimized the main window (0.0 fps), and closed when I returned to Meet. Following it means detecting that window, switching capture, and surviving a resolution drop (1920x1200 to 454x587).</li>
+</ul>
+<p>Why not capture the Meet tab directly with Chrome's <code>getDisplayMedia()</code> or <a href="https://developer.chrome.com/docs/extensions/reference/api/tabCapture"><code>chrome.tabCapture</code></a>? In my test, tab capture held 30 fps even when covered, minimized, or on another tab, and <a href="https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia#surfaceswitching"><code>surfaceSwitching: 'exclude'</code></a> hides "Share this tab instead". The catch is that both APIs only work from inside Chrome (<code>getDisplayMedia()</code> needs a web page and picker, and <code>chrome.tabCapture</code> needs a Chrome extension), so an Electron desktop app would have to ship a companion Chrome extension too (Recall.ai has a guide on <a href="https://www.recall.ai/blog/how-to-build-a-chrome-recording-extension">building a Chrome recording extension with <code>tabCapture</code></a>).</p>
+<h3 id="speaker-diarization-and-getting-real-names">Speaker diarization and getting real names</h3>
+<p>Two files separate "me" from "them", which works for 1-on-1 calls, but "them" can easily be five people in one mixed track. Splitting speakers out of mixed audio (<a href="https://www.recall.ai/blog/speaker-diarization">diarization</a>) degrades fast on overlapping speech: on the AMI meeting benchmark, pyannote reports a <a href="https://huggingface.co/pyannote/speaker-diarization-community-1">17% diarization error rate</a>.</p>
+<p>Even perfect audio diarization only outputs "Speaker 1" and "Speaker 2", not who is your PM vs the customer. To get real names without an SDK, recorders scrape Meet's live captions or active-speaker tiles via an extension or UIA. That breaks silently whenever Google changes Meet's minified CSS classes (like <code>iOzk7</code>) or DOM tree: in <a href="https://github.com/vivek-nexus/transcriptonic/commit/208a088660389b654c0755072a47d344b5d86894">one real commit</a>, TranscripTonic had to replace <code>firstChild</code> with <code>childNodes[1]</code> in three places after Meet added one extra <code>&lt;div&gt;</code>. ARIA labels last longer, but they are localized and need captions enabled. Nothing crashes when a selector breaks. You just ship transcripts with blank speaker names until a customer complains.</p>
+<h3 id="after-the-call">After the call</h3>
+<p>I stopped building the DIY path after capture to keep this post focused on recording. In production you still need:</p>
+<ul>
+<li>Crash-safe files and remuxing: <code>recorder.start(5000)</code> flushes chunks so crashes don't lose the call (killing a test after five 1-second chunks left a playable 5.04-second file). Keep chunks in order (only the first holds the header) and run <code>ffmpeg -i them.webm -c copy them-fixed.webm</code>, because <a href="https://chromium.googlesource.com/chromium/src/+/HEAD/third_party/blink/renderer/modules/mediarecorder/README.md">Chromium's <code>MediaRecorder</code> never writes a duration header</a> needed for seeking.</li>
+<li>Resilient uploads: People shut their laptops the second a call ends, so you need a local buffer, a persistent queue across restarts, and cleanup for abandoned S3 multipart uploads (5 MiB minimum per part except the last).</li>
+<li>Transcription and monitoring: A backend pipeline with retries, word-level timestamps, mic/system alignment, plus a live volume meter and alerts for empty speaker names since almost every capture bug fails silently.</li>
+</ul>
+<h2 id="option-2-using-recall-ai-s-desktop-recording-sdk">Option 2: Using Recall.ai's Desktop Recording SDK</h2>
+<p>Recall.ai's <a href="https://docs.recall.ai/docs/desktop-sdk">Desktop Recording SDK</a> is an npm package for Electron covering meeting detection, capture, upload, and transcription via their API. On Windows it supports <a href="https://docs.recall.ai/docs/dsdk-supported-platforms">Google Meet in Chrome and Edge, plus the Zoom and Microsoft Teams desktop apps</a>, as well as Apple Silicon Macs.</p>
+<p>My own testing was narrower: Google Meet in Chrome 159 on Windows 11 with SDK v2.0.50 across 27 short recordings (December 20-22). Everything outside that comes from Recall.ai's docs.</p>
+<h3 id="raw-media-vs-legacy-capture">Raw Media vs Legacy capture</h3>
+<p>The SDK tries <a href="https://docs.recall.ai/docs/desktop-recording-sdk-raw-media">Raw Media</a> first. Per <a href="https://docs.recall.ai/docs/desktop-recording-sdk-faq#how-does-the-desktop-recording-sdk-record-meetings">Recall's FAQ</a>, Raw Media captures the audio, camera, and screen-share streams exchanged directly between the client and meeting provider, giving separate tracks per participant. On Meet it needs <code>browser-automation</code> (Step 2), and because it doesn't capture window pixels, minimizing or switching tabs doesn't cut the video.</p>
+<p>When Raw Media isn't available, it falls back to <a href="https://docs.recall.ai/docs/legacy-local-recording-behavior">Legacy capture</a>: OS audio, window capture, and accessibility info like Option 1. It follows Meet's PiP at lower resolution, records one mixed track, and loses video when minimized or on another tab without PiP.</p>
+<p><img alt="Raw Media compared with Legacy capture. What it records: the call's own audio and video streams, or the meeting window, the microphone, and the system audio. Who joins the call: no bot in either, but with Raw Media, Meet lists your user a second time. Audio: one track per participant, or one mixed track. Speaker names: each track carries its participant's name, or names come from who Meet shows as speaking. Meet tab in the background: video keeps recording, or no video unless Picture-in-Picture is open." src="assets/raw-media-vs-legacy.png" /></p>
+<p>The same app and API request produced very different structures (Raw Media was a 91-second call between my laptop and a second account on my phone and Legacy was 24 seconds of me talking alone on my laptop):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Raw Media recording</th>
+<th>Legacy recording</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Separate audio</td>
+<td>Two tracks, both 91.0 s long and aligned</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Participants in the transcript</td>
+<td>Two, each with its Meet name</td>
+<td>Me, twice: participant <code>0</code> and participant <code>32766</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In Legacy mode, <code>0</code> was the Meet participant and <code>32766</code> is <a href="https://docs.recall.ai/docs/legacy-local-recording-behavior#why-does-the-desktop-sdk-show-duplicate-participants">the reserved ID for the local mic</a> (<code>32767</code> is system audio). Since the SDK can attach a detected name to those IDs, I showed up twice, so filter both out when counting participants.</p>
+<h3 id="two-real-surprises-the-meet-companion-entry-and-silent-fallback">Two real surprises: the Meet companion entry and silent fallback</h3>
+<p>First, no bot joins and there is no waiting room, <strong>but with Raw Media Google Meet lists your user a second time as a "companion"</strong> (Meet's second-screen mode). Everyone on the call sees it, so warn users before their first recording and don't treat it as a recording notice.</p>
+<p>Second, if Raw Media fails to start (unsupported client, missing permission, or unavailable metadata per <a href="https://docs.recall.ai/docs/specialized-configurations#how-to-identify-legacy-capture">the docs</a>), the SDK silently falls back to Legacy so you don't drop the call. This happened to me twice, 14 minutes apart, with <code>browser-automation</code> already granted, and the very next recording used Raw Media again.</p>
+<p>Always check <code>rawMedia</code> on <code>recording-started</code>, show it in your UI, and save it with the recording. To force Legacy on purpose, pass <code>disableRawMedia: true</code> to <code>startRecording</code>.</p>
+<h3 id="step-by-step-from-a-meet-call-to-a-diarized-transcript">Step by step: from a Meet call to a diarized transcript</h3>
+<p>The <a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample">sample app</a> is plain JavaScript with no build step: <code>src/main.js</code> drives the SDK in Electron's main process, while <code>src/backend.js</code> holds the API key, mints single-use upload tokens, and handles webhooks. Media streams straight from the laptop to Recall.ai without touching your server.</p>
+<p><img alt="On your user's computer, main.js controls the Desktop Recording SDK and gets an upload token from backend.js, the only place with the API key. First, backend.js creates an upload in Recall.ai. Second, the SDK sends it the call's audio and video. Third, a webhook says the recording is ready. Fourth, backend.js requests the transcript. Fifth, a webhook says the transcript is ready." src="assets/how-it-works-light.png" /></p>
+<p>Local setup needs Node.js 22.12+, a Recall.ai API key, an ngrok domain, and a webhook endpoint with its signing secret. One gotcha: on accounts created on or after December 15, 2025, create the workspace verification secret first on the API keys page or webhooks arrive unsigned (full setup in the <a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample#run-it">README</a>). The sample runs post-call. For live data during the call, the SDK also emits <a href="https://docs.recall.ai/docs/desktop-recording-sdk-raw-media#per-participant-audio-and-video">real-time per-participant audio events</a> (not tested here).</p>
+<video src="assets/demo.mp4" poster="assets/demo-poster.webp" width="100%" controls playsinline preload="none"></video>
+<p>The snippets below are trimmed from commit <code>3d419e6</code> (<a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample/blob/3d419e6/src/backend.js#L282"><code>callRecallApi</code></a> is a small <code>fetch</code> wrapper with auth headers).</p>
+<h4 id="step-1-register-listeners-before-init">Step 1: Register listeners before <code>init()</code></h4>
+<p>Register listeners before calling <code>init()</code> because the first <code>permission-status</code> event fires during <code>init()</code>. <code>meeting-detected</code> replaces Option 1's window discovery, and routing <code>meeting-updated</code> to the same handler merges late metadata like the Meet URL:</p>
+<div class="codehilite"><pre><code class="language-js">// src/main.js
+import RecallAiSdk from '@recallai/desktop-sdk';
+
+const meetings = new Map();
+function onMeeting({ window }) {
+  meetings.set(window.id, { ...meetings.get(window.id), ...window });
+}
+
+RecallAiSdk.addEventListener('permission-status', onPermissionStatus);
+RecallAiSdk.addEventListener('meeting-detected', onMeeting);
+RecallAiSdk.addEventListener('meeting-updated', onMeeting);
+RecallAiSdk.addEventListener('recording-started', onRecordingStarted);
+RecallAiSdk.addEventListener('recording-ended', onRecordingEnded);
+
+await RecallAiSdk.init({
+  apiUrl: 'https://us-west-2.recall.ai', // your workspace's region
+  acquirePermissionsOnStartup: [], // skips macOS startup prompts; Windows ignores it
+});
+</code></pre></div>
+<h4 id="step-2-request-raw-media-permission-before-the-first-call">Step 2: Request Raw Media permission before the first call</h4>
+<div class="codehilite"><pre><code class="language-js">await RecallAiSdk.requestPermission('browser-automation');
+</code></pre></div>
+<p>Put this behind an onboarding button ("Enable recording") since granting it can restart the browser. Wait for <code>permission-status</code> to emit <code>granted</code>, not just for the promise to resolve.</p>
+<h4 id="step-3-create-a-fresh-upload-on-your-backend">Step 3: Create a fresh upload on your backend</h4>
+<div class="codehilite"><pre><code class="language-js">// src/backend.js
+const upload = await callRecallApi('POST', '/api/v1/sdk_upload/', {
+  recording_config: {
+    video_mixed_mp4: {}, // the video to play back
+    participant_events: {}, // names, and who spoke when
+    audio_separate_raw: {}, // one audio track per participant, Raw Media only
+  },
+});
+// Send upload.upload_token to Electron; keep upload.id and upload.recording_id.
+</code></pre></div>
+<p>Create a new upload per recording attempt so your API key stays on the backend. To post an automatic notice in Meet chat when recording starts (untested in the sample), add <code>_chat_compliance_message: "I'm recording this meeting to take notes."</code> next to <code>recording_config</code> and watch <code>compliance-message-status</code> (<code>sent</code>, <code>timeout</code>, or <code>cancelled</code>) per <a href="https://docs.recall.ai/docs/desktop-sdk#send-a-compliance-message-in-meeting-chat">the docs</a>. Notice isn't consent where two-party consent laws apply.</p>
+<h4 id="step-4-start-check-rawmedia-and-stop">Step 4: Start, check <code>rawMedia</code>, and stop</h4>
+<div class="codehilite"><pre><code class="language-js">// src/main.js
+await RecallAiSdk.startRecording({ windowId, uploadToken });
+
+function onRecordingStarted({ window, rawMedia }) {
+  if (window.id !== windowId) return;
+  showStatus(rawMedia ? 'Raw Media' : 'Legacy capture');
+}
+
+await RecallAiSdk.stopRecording({ windowId });
+</code></pre></div>
+<p>Rely on <code>recording-started</code> and <code>recording-ended</code> for real state. Don't auto-record on every <code>meeting-detected</code>: right after stopping, the SDK detects the still-open call under a new <code>windowId</code>. Deduplicate by Meet URL (<a href="https://docs.recall.ai/docs/desktop-recording-sdk-faq#how-to-deduplicate-dsdk-session-on-the-same-device">Recall's FAQ</a>).</p>
+<h4 id="step-5-verify-and-deduplicate-webhooks">Step 5: Verify and deduplicate webhooks</h4>
+<p>Wait for <code>sdk_upload.complete</code> (not <code>recording-ended</code>) before requesting a transcript:</p>
+<div class="codehilite"><pre><code class="language-js">// src/backend.js
+const seen = new Set(); // message IDs already handled
+
+async function handleWebhookRequest(req, res) {
+  let rawBody;
+  try {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    rawBody = Buffer.concat(chunks).toString('utf8'); // exact bytes that were signed
+    verifyRequestFromRecall({ secret, headers: req.headers, payload: rawBody });
+  } catch {
+    return res.writeHead(400).end();
+  }
+  res.writeHead(200).end(); // respond before doing work
+
+  // Accounts created before December 15, 2025 use svix-id instead of webhook-id.
+  const messageId = req.headers['webhook-id'] ?? req.headers['svix-id'];
+  if (seen.has(messageId)) return;
+  seen.add(messageId);
+
+  let event;
+  try {
+    const payload = JSON.parse(rawBody);
+    event = payload.event;
+    if (event === 'sdk_upload.complete') await createTranscript(payload.data.recording.id);
+    if (event === 'transcript.done') await fetchTranscript(payload.data.transcript.id);
+  } catch (err) {
+    console.error(event, err);
+  }
+}
+</code></pre></div>
+<p>Verify the HMAC on the raw body before <code>JSON.parse()</code> (<a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample/blob/3d419e6/src/backend.js#L158"><code>verifyRequestFromRecall</code></a> is ~20 lines), return <code>200</code> immediately, and deduplicate message IDs (an old 502 endpoint of mine got 7 retries over a day+, matching Recall's <a href="https://docs.recall.ai/reference/webhooks-overview#retry-schedules">retry schedule</a>). Subscribe to <code>sdk_upload.recording_started</code> as a canary for wrong secrets, and subscribe only to <code>sdk_upload.complete</code> (<a href="https://docs.recall.ai/docs/desktop-recording-sdk-webhooks">webhook docs</a>), not both <code>complete</code> and <code>completed</code>, because both appear in the dashboard and both fired for the same recording in my workspace.</p>
+<h4 id="step-6-request-the-diarized-transcript-and-play-the-video">Step 6: Request the diarized transcript and play the video</h4>
+<div class="codehilite"><pre><code class="language-js">async function createTranscript(recordingId) {
+  await callRecallApi('POST', `/api/v1/recording/${recordingId}/create_transcript/`, {
+    provider: { recallai_async: { language_code: 'auto' } },
+    diarization: { use_separate_streams_when_available: true },
+  });
+}
+
+async function fetchTranscript(transcriptId) {
+  const transcript = await callRecallApi('GET', `/api/v1/transcript/${transcriptId}/`);
+  const response = await fetch(transcript.data.download_url); // pre-signed, no API key
+  return response.json();
+}
+</code></pre></div>
+<p><code>use_separate_streams_when_available: true</code> transcribes each Raw Media track separately with Meet names (on Legacy, the same call falls back to active-speaker events). Labels are per device, so multiple people sharing one laptop come back under one name (<a href="https://docs.recall.ai/docs/diarization#hybrid-diarization">hybrid diarization</a> can separate their voices via a third-party provider, without names).</p>
+<p>Across 25 short recordings (5-91 seconds), 24 transcripts arrived in 6-12 seconds and the slowest took 27 seconds. Each entry pairs a participant with timestamped words:</p>
+<div class="codehilite"><pre><code class="language-json">{
+  &quot;participant&quot;: { &quot;id&quot;: 200, &quot;name&quot;: &quot;Maya Lopez&quot;, &quot;is_host&quot;: false },
+  &quot;words&quot;: [
+    { &quot;text&quot;: &quot;Agreed.&quot;, &quot;start_timestamp&quot;: { &quot;relative&quot;: 73.9 }, &quot;end_timestamp&quot;: { &quot;relative&quot;: 74.8 } }
+  ]
+}
+</code></pre></div>
+<p>For playback, store <code>recordingId</code> and fetch a fresh <code>recording.media_shortcuts.video_mixed.data.download_url</code> from <code>GET /api/v1/recording/${recordingId}/</code> when the user clicks Play, because pre-signed video URLs <a href="https://docs.recall.ai/docs/video-playback">expire after 5 hours</a>.</p>
+<h3 id="before-you-ship-it">Before you ship it</h3>
+<p>Six things have to change from the local sample before shipping to real users:</p>
+<ul>
+<li>Move <code>backend.js</code> (zero Electron imports) to an authenticated server with a database and webhook timestamp checks so your API key isn't shipped inside Electron.</li>
+<li>Unpack the SDK outside <code>app.asar</code> and code-sign the app because it spawns native binaries (<a href="https://docs.recall.ai/docs/publishing-your-app">publishing guide</a>).</li>
+<li>Allow the SDK's <code>postinstall</code> script in npm 12+, pnpm, or Bun, or startup fails with <code>Desktop SDK: Couldn't launch!</code> (<a href="https://docs.recall.ai/docs/desktop-sdk#installation">installation docs</a>).</li>
+<li>Stop active recordings on quit (<code>stopRecording</code>, wait for <code>recording-ended</code>, then <code>shutdown()</code>). The sample's <a href="https://github.com/DKeAlvaro/recall-desktop-sdk-meet-sample/blob/3d419e6/src/main.js#L279"><code>quitSafely</code></a> waits up to 10 seconds.</li>
+<li>Plan for no offline mode: Recall's <a href="https://docs.recall.ai/docs/dsdk-safe-shutdown">safe shutdown docs</a> say it survives brief drops and stops after 60 seconds offline.</li>
+<li>On Windows, <a href="https://docs.recall.ai/docs/desktop-recording-sdk-faq#why-isnt-my-meeting-being-detected">meeting detection</a> requires Chrome or Edge on the active virtual desktop (Brave wasn't detected, and an already-open call needed a leave/rejoin to be picked up).</li>
+</ul>
+<h2 id="build-it-or-use-the-sdk">Build it or use the SDK?</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What happens</th>
+<th>Your own capture</th>
+<th>Desktop Recording SDK</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The default output changes mid-call</td>
+<td>Plain loopback goes silent with no error. Process loopback and <code>restrictOwnAudio</code> keep going</td>
+<td>Audio comes from the call's streams, not an output device</td>
+</tr>
+<tr>
+<td>Your user mutes in Meet</td>
+<td>Your recorder keeps hearing the mic unless you read Meet's mute state</td>
+<td><a href="https://docs.recall.ai/docs/desktop-recording-sdk-vs-native-and-cross-platform-apis#mute-detection">The SDK stops recording it</a></td>
+</tr>
+<tr>
+<td>Your user switches to another tab</td>
+<td>Window capture records that tab</td>
+<td>The call keeps recording</td>
+</tr>
+<tr>
+<td>Two people talk at once</td>
+<td>Your user has their own track. Everyone else shares one, and audio diarization mixes them up</td>
+<td>One audio track per participant</td>
+</tr>
+<tr>
+<td>Speaker names</td>
+<td>Scraped from Meet's DOM, until Google changes it</td>
+<td>Included in the transcript</td>
+</tr>
+<tr>
+<td>The network drops for minutes</td>
+<td>You can keep writing to disk</td>
+<td>Survives short drops, stops after 60 seconds offline</td>
+</tr>
+<tr>
+<td>Where the audio goes</td>
+<td>Wherever you choose</td>
+<td>Recall.ai's cloud</td>
+</tr>
+</tbody>
+</table></div>
+<p>The SDK column comes from Recall.ai's docs, except separate tracks and speaker names which I verified directly. On Legacy fallback, three rows revert toward Option 1: OS audio devices, one mixed track, and no video on another tab without PiP.</p>
+<p>The takeaway from building both:</p>
+<ul>
+<li>Go with the SDK if you need reliable speaker names, video across tab switches, or both macOS and Windows. Tradeoffs: cloud media, no offline mode, Meet's duplicate companion entry, and usage pricing (~$13/month per user for 20 hours at <a href="https://www.recall.ai/pricing">December 2026 rates</a>: $0.50/hr recording + $0.15/hr transcription, and storage is free for 7 days, then $0.05/recorded hour per 30 days).</li>
+<li>Build it yourself if two tracks ("me" and "them") are enough or audio can't leave the user's machine. For a personal Windows 11 notetaker, the 44-line Electron recorder plus local Whisper goes far as long as you keep <code>restrictOwnAudio</code>, add a volume meter, and handle Meet's mute button.</li>
+<li>Don't underestimate maintenance. Recall's own <a href="https://docs.recall.ai/docs/dsdk-changelog">SDK changelog</a> has recent Windows fixes for black Meet video starting in Chrome 158, calls splitting in two after returning from a background tab, and Meet mute detection. If you own capture, every Chrome or Meet change like that is your bug to fix.</li>
+</ul>
                 </div>
             </article>
         </div>
     </div>
-    <script>
-        // When a section closes near the end, the page keeps its height down to the bottom of the screen, so it doesn't jump
-        const pageBody = document.querySelector('.page-body');
-        pageBody.addEventListener('click', (event) => {
-            if (!event.target.closest('summary')) return;
-            pageBody.style.minHeight = `${window.innerHeight - pageBody.getBoundingClientRect().top}px`;
-        });
-    </script>
     <script src="../../script.js"></script>
 </body>
-
 </html>
